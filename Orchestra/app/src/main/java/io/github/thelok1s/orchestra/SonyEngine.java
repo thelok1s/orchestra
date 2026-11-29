@@ -23,6 +23,7 @@ final class SonyEngine implements ControlEngine {
     static final String FRAMING = "sony_mdrv2";
     private static final long RESPONSE_TIMEOUT_MS = 1600;
     private static final long MODE_CONFIRMATION_TIMEOUT_MS = 2500;
+    private static final long PARAM_CONFIRMATION_TIMEOUT_MS = 1500;
     private static final long HANDSHAKE_TIMEOUT_MS = 3000;
     private static final long IDLE_CLOSE_MS = 8000;
     private static final Map<String, Session> SESSIONS = new ConcurrentHashMap<>();
@@ -40,20 +41,119 @@ final class SonyEngine implements ControlEngine {
 
     @Override public String readMode(BluetoothAdapter adapter, String mac, DeviceDef def,
                                      DeviceDef.Func func) {
-        if (!isMode(func)) return null;
+        if (isMode(func)) {
+            return withSession(adapter, mac, def, func, null, connection -> {
+                SonyMdrCodec.ModeReport report = readModeReport(connection);
+                String mode = report.mode();
+                return func.indexOfOption(mode) >= 0 ? mode : null;
+            });
+        }
+        if (!isParam(func)) return null;
         return withSession(adapter, mac, def, func, null, connection -> {
-            SonyMdrCodec.ModeReport report = readModeReport(connection);
-            String mode = report.mode();
-            return func.indexOfOption(mode) >= 0 ? mode : null;
+            String option = optionFor(func, readParamValue(connection, func));
+            return option != null && func.indexOfOption(option) >= 0 ? option : null;
         });
     }
 
     @Override public boolean applyMode(BluetoothAdapter adapter, String mac, DeviceDef def,
                                        DeviceDef.Func func, String option) {
-        if (!isMode(func) || !hexEquals("6819", func.setCommand)
-                || func.indexOfOption(option) < 0) return false;
+        if (func == null || func.indexOfOption(option) < 0) return false;
+        if (isMode(func)) {
+            if (!hexEquals("6819", func.setCommand)) return false;
+            return withSession(adapter, mac, def, func, false,
+                    connection -> setMode(connection, option, MODE_CONFIRMATION_TIMEOUT_MS));
+        }
+        int value = parseByte(func.optionValues.get(option));
+        if (!isWritableParam(func) || value < 0) return false;
         return withSession(adapter, mac, def, func, false,
-                connection -> setMode(connection, option, MODE_CONFIRMATION_TIMEOUT_MS));
+                connection -> writeParam(connection, func, value, PARAM_CONFIRMATION_TIMEOUT_MS));
+    }
+
+    @Override public boolean applyToggle(BluetoothAdapter adapter, String mac, DeviceDef def,
+                                         DeviceDef.Func func, boolean on) {
+        int value = func != null ? parseByte(func.stateValues.get(on ? "on" : "off")) : -1;
+        if (!isWritableParam(func) || value < 0) return false;
+        return withSession(adapter, mac, def, func, false,
+                connection -> writeParam(connection, func, value, PARAM_CONFIRMATION_TIMEOUT_MS));
+    }
+
+    @Override public Boolean readToggle(BluetoothAdapter adapter, String mac, DeviceDef def,
+                                        DeviceDef.Func func) {
+        if (!isParam(func)) return null;
+        return withSession(adapter, mac, def, func, null, connection -> {
+            String state = optionFor(func, readParamValue(connection, func));
+            if ("on".equals(state)) return Boolean.TRUE;
+            if ("off".equals(state)) return Boolean.FALSE;
+            return null;
+        });
+    }
+
+    @Override public boolean applyLevel(BluetoothAdapter adapter, String mac, DeviceDef def,
+                                        DeviceDef.Func func, int value) {
+        if (!isWritableParam(func)) return false;
+        int clamped = Math.max(func.min, Math.min(func.max, value));
+        return withSession(adapter, mac, def, func, false,
+                connection -> writeParam(connection, func, clamped, PARAM_CONFIRMATION_TIMEOUT_MS));
+    }
+
+    @Override public Integer readLevel(BluetoothAdapter adapter, String mac, DeviceDef def,
+                                       DeviceDef.Func func) {
+        if (!isParam(func)) return null;
+        return withSession(adapter, mac, def, func, null,
+                connection -> readParamValue(connection, func));
+    }
+
+    /** True for a function described by a GET command and its reply prefix. */
+    static boolean isParam(DeviceDef.Func func) {
+        return func != null && func.readCommand != null && func.responseCommand != null
+                && HexUtil.unhex(func.readCommand).length >= 2
+                && HexUtil.unhex(func.responseCommand).length >= 2;
+    }
+
+    private static boolean isWritableParam(DeviceDef.Func func) {
+        return isParam(func) && func.setCommand != null
+                && HexUtil.unhex(func.setCommand).length >= 2;
+    }
+
+    /** Sends the GET and returns the matching reply, which always carries the value byte. */
+    static byte[] readParam(Connection connection, DeviceDef.Func func) throws Exception {
+        byte[] response = HexUtil.unhex(func.responseCommand);
+        return connection.exchange(HexUtil.unhex(func.readCommand),
+                payload -> SonyMdrCodec.startsWith(payload, response)
+                        && SonyMdrCodec.valueAt(payload, func.stateByteIndex) >= 0);
+    }
+
+    static int readParamValue(Connection connection, DeviceDef.Func func) throws Exception {
+        return SonyMdrCodec.valueAt(readParam(connection, func), func.stateByteIndex);
+    }
+
+    /**
+     * Reads the current value, sends the SET (echoing the reply when the manifest has no payload
+     * template), waits for the headset's notification, then reads the value back. Returns true only
+     * when the read-back matches, so a write the headset ACKs but ignores is reported as failed.
+     */
+    static boolean writeParam(Connection connection, DeviceDef.Func func, int value,
+                              long confirmationTimeoutMs) throws Exception {
+        byte[] current = readParam(connection, func);
+        if (SonyMdrCodec.valueAt(current, func.stateByteIndex) == value) return true;
+        byte[] set = HexUtil.unhex(func.setCommand);
+        byte[] command = SonyMdrCodec.paramSet(set, func.payloadTemplate, current,
+                func.stateByteIndex, value);
+        if (command == null) return false;
+        byte[] notification = SonyMdrCodec.notificationFor(set);
+        connection.exchangeOptional(command,
+                payload -> SonyMdrCodec.startsWith(payload, notification), confirmationTimeoutMs);
+        return readParamValue(connection, func) == value;
+    }
+
+    private static String optionFor(DeviceDef.Func func, int value) {
+        return value < 0 ? null : func.valueMap.get(String.format("%02x", value));
+    }
+
+    private static int parseByte(String hex) {
+        if (hex == null) return -1;
+        byte[] value = HexUtil.unhex(hex);
+        return value.length == 1 ? value[0] & 0xff : -1;
     }
 
     static boolean setMode(Connection connection, String option, long confirmationTimeoutMs)
@@ -71,7 +171,8 @@ final class SonyEngine implements ControlEngine {
     }
 
     private static boolean isMode(DeviceDef.Func func) {
-        return func != null && hexEquals("6619", func.readCommand)
+        return func != null && func.isMultitoggle() && func.stateByteIndex < 0
+                && hexEquals("6619", func.readCommand)
                 && hexEquals("6719", func.responseCommand);
     }
 
@@ -99,6 +200,13 @@ final class SonyEngine implements ControlEngine {
             kind = 1;
         } else if (hexEquals("0402", func.readCommand) && hexEquals("0502", func.responseCommand)) {
             kind = 2;
+        } else if (isParam(func)) {
+            // Read-only status such as the codec: map the value byte through the manifest.
+            return withSession(adapter, mac, def, func, null, connection -> {
+                int value = readParamValue(connection, func);
+                String label = optionFor(func, value);
+                return label != null ? label : String.format("0x%02x", value);
+            });
         } else {
             return null;
         }
@@ -110,6 +218,25 @@ final class SonyEngine implements ControlEngine {
         });
     }
 
+    /** Request/reply bytes for protocol diagnostics (logcat -s Orchestra:D). JVM tests have no Log. */
+    private static void trace(String message) {
+        try { Log.d(DeviceDef.TAG, "[Sony MDR] " + message); }
+        catch (RuntimeException ignored) { }
+    }
+
+    /**
+     * Unsolicited setting changes (a press of the NC/AMB button, a change made in another app)
+     * arrive as NTFY commands, which all end in 9 (0x29, 0x59, 0x69, 0xd9, 0xe9, 0xf9). Alerts
+     * (0x99) need an answer and are not setting changes.
+     */
+    static boolean isSettingNotification(byte[] payload) {
+        if (payload.length < 3) return false;
+        int command = payload[0] & 0xff;
+        if ((command & 0x0f) != 0x09 || command == 0x99) return false;
+        return command != SonyMdrCodec.MODE_NOTIFICATION || payload[1] != 0x19
+                || SonyMdrCodec.decodeMode(payload) != null;
+    }
+
     private static boolean hasHeader(byte[] payload, int command, int kind) {
         return payload.length >= 2 && (payload[0] & 0xff) == command
                 && (payload[1] & 0xff) == kind;
@@ -118,15 +245,6 @@ final class SonyEngine implements ControlEngine {
     private static boolean hexEquals(String expected, String value) {
         return value != null && expected.equalsIgnoreCase(value.replace(" ", ""));
     }
-
-    @Override public boolean applyToggle(BluetoothAdapter a, String mac, DeviceDef def,
-                                         DeviceDef.Func func, boolean on) { return false; }
-    @Override public Boolean readToggle(BluetoothAdapter a, String mac, DeviceDef def,
-                                        DeviceDef.Func func) { return null; }
-    @Override public boolean applyLevel(BluetoothAdapter a, String mac, DeviceDef def,
-                                        DeviceDef.Func func, int value) { return false; }
-    @Override public Integer readLevel(BluetoothAdapter a, String mac, DeviceDef def,
-                                        DeviceDef.Func func) { return null; }
 
     @Override public void registerListener(String mac, String key, Runnable onChange) {
         sessionFor(mac).listeners.put(key, onChange);
@@ -215,7 +333,7 @@ final class SonyEngine implements ControlEngine {
         private final Runnable closeTransport;
         private final InputStream input;
         private final OutputStream output;
-        private final Runnable onModeChanged;
+        private final Runnable onSettingChanged;
         private final String uuid;
         private final boolean secure;
         private final SonyMdrCodec.Decoder decoder = new SonyMdrCodec.Decoder();
@@ -240,11 +358,11 @@ final class SonyEngine implements ControlEngine {
         }
 
         Connection(InputStream input, OutputStream output, Runnable closeTransport,
-                   Runnable onModeChanged, String uuid, boolean secure) {
+                   Runnable onSettingChanged, String uuid, boolean secure) {
             this.input = input;
             this.output = output;
             this.closeTransport = closeTransport;
-            this.onModeChanged = onModeChanged;
+            this.onSettingChanged = onSettingChanged;
             this.uuid = uuid;
             this.secure = secure;
             Thread reader = new Thread(this::read, "sony-mdr-reader");
@@ -269,11 +387,27 @@ final class SonyEngine implements ControlEngine {
 
         synchronized byte[] exchange(byte[] request, Predicate<byte[]> match, long timeoutMs)
                 throws Exception {
+            return exchange(request, match, timeoutMs, false);
+        }
+
+        /**
+         * Like {@link #exchange}, but a missing application reply is not an error once the headset
+         * has ACKed the frame: returns null instead. Used for SET notifications, which a headset
+         * omits when it ignores a value.
+         */
+        synchronized byte[] exchangeOptional(byte[] request, Predicate<byte[]> match, long timeoutMs)
+                throws Exception {
+            return exchange(request, match, timeoutMs, true);
+        }
+
+        private synchronized byte[] exchange(byte[] request, Predicate<byte[]> match,
+                                             long timeoutMs, boolean optional) throws Exception {
             if (closed) throw new EOFException("Sony control socket closed");
             expected = match;
             reply = null;
             try {
                 awaitingAck = nextSequence ^ 1;
+                trace("TX " + HexUtil.hex(request));
                 write(SonyMdrCodec.encode(SonyMdrCodec.DATA_MDR, nextSequence, request));
                 long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
                 while (reply == null && !closed) {
@@ -287,6 +421,8 @@ final class SonyEngine implements ControlEngine {
                     return reply;
                 }
                 if (closed) throw new EOFException("Sony control socket closed");
+                // The ACK moved nextSequence on, so the link stays in step without a reply.
+                if (optional && awaitingAck < 0) return null;
                 throw new IOException("Timed out waiting for Sony MDR reply to command 0x"
                         + Integer.toHexString(request[0] & 0xff));
             } finally {
@@ -325,15 +461,13 @@ final class SonyEngine implements ControlEngine {
             }
             if (frame.type() != SonyMdrCodec.DATA_MDR) return;
             byte[] payload = frame.payload();
+            trace("RX " + HexUtil.hex(payload));
             if (expected != null && reply == null && expected.test(payload)) {
                 reply = payload;
                 notifyAll();
                 return;
             }
-            if (hasHeader(payload, SonyMdrCodec.MODE_NOTIFICATION, 0x19)
-                    && SonyMdrCodec.decodeMode(payload) != null) {
-                onModeChanged.run();
-            }
+            if (isSettingNotification(payload)) onSettingChanged.run();
         }
 
         void close() {

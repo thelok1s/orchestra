@@ -135,6 +135,61 @@ final class SonyMdrCodec {
         }
     }
 
+    // ---- Generic parameter commands: GET <cmd type> -> RET <cmd+1 type ...>; SET <cmd+2 type ...> ----
+
+    /** True when {@code payload} starts with every byte of {@code prefix}. */
+    static boolean startsWith(byte[] payload, byte[] prefix) {
+        if (payload == null || prefix == null || prefix.length == 0 || payload.length < prefix.length) {
+            return false;
+        }
+        for (int i = 0; i < prefix.length; i++) if (payload[i] != prefix[i]) return false;
+        return true;
+    }
+
+    /** The value byte position in a reply. A negative manifest index means the last byte. */
+    static int valueIndex(int stateByteIndex, byte[] reply) {
+        return stateByteIndex >= 0 ? stateByteIndex : reply.length - 1;
+    }
+
+    /** The unsigned value at {@code stateByteIndex}, or -1 when the reply is too short. */
+    static int valueAt(byte[] reply, int stateByteIndex) {
+        if (reply == null || reply.length == 0) return -1;
+        int index = valueIndex(stateByteIndex, reply);
+        return index >= 2 && index < reply.length ? reply[index] & 0xff : -1;
+    }
+
+    /**
+     * Builds a SET payload. With a template, the payload is {@code setCommand} followed by the
+     * template, where {@code {value}} is the new value as one hex byte. Without a template, the
+     * current reply is echoed with its command bytes replaced and only the value byte changed, so
+     * every other field the headset reported goes back untouched.
+     */
+    static byte[] paramSet(byte[] setCommand, String template, byte[] current, int stateByteIndex,
+                           int value) {
+        if (setCommand == null || setCommand.length < 2 || value < 0 || value > 0xff) return null;
+        String valueHex = String.format("%02x", value);
+        if (template != null && !template.isEmpty()) {
+            String body = template.replace("{value}", valueHex);
+            if (body.contains("{")) return null;
+            byte[] tail = HexUtil.unhex(body);
+            byte[] command = Arrays.copyOf(setCommand, setCommand.length + tail.length);
+            System.arraycopy(tail, 0, command, setCommand.length, tail.length);
+            return command;
+        }
+        if (current == null) return null;
+        int index = valueIndex(stateByteIndex, current);
+        if (index < setCommand.length || index >= current.length) return null;
+        byte[] command = current.clone();
+        System.arraycopy(setCommand, 0, command, 0, setCommand.length);
+        command[index] = (byte) value;
+        return command;
+    }
+
+    /** The notification a headset sends after applying a SET: command byte + 1, same type. */
+    static byte[] notificationFor(byte[] setCommand) {
+        return new byte[] {(byte) ((setCommand[0] & 0xff) + 1), setCommand[1]};
+    }
+
     static byte[] modeQuery() {
         return new byte[] {0x66, MODE_TYPE};
     }

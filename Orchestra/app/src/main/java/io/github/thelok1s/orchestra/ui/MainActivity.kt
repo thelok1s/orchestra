@@ -1337,6 +1337,9 @@ private fun HookedDeviceCard(
 
     // Ear-detection: only for AAP devices (those with an ear_detection capability in their manifest).
     val isAacpDevice = caps.any { it.id == "ear_detection" }
+    val hasAppControls = remember(d.mac, refreshKey, tick) {
+        DeviceDef.forAddress(d.mac)?.hasAppSurface() == true
+    }
     var liveTick by remember(d.mac) { mutableIntStateOf(0) }
     val earStatus = remember(refreshKey, tick, liveTick, d.mac) {
         if (isAacpDevice) AapState.forMac(d.mac).earSummary() ?: "—"
@@ -1482,9 +1485,22 @@ private fun HookedDeviceCard(
                             }
                         }
                     }
-                    // Only AAP (AirPods-protocol) devices have a dedicated in-app control screen
-                    // today. Lives here (not in the header) to keep the header row uncluttered.
-                    if (isAacpDevice) {
+                    // Hidden sections otherwise look like an empty or broken expansion.
+                    val hidden = (if (showUnverified) 0 else unverified.size) +
+                        (if (showInApp) 0 else inApp.size)
+                    if (hidden > 0) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Text(
+                            "$hidden more control${if (hidden == 1) "" else "s"} hidden. Turn on " +
+                                "Show unverified controls or Show in-app-only controls in Settings › Debug.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                    }
+                    // Any device whose manifest declares in-app controls gets the controls screen.
+                    // Lives here (not in the header) to keep the header row uncluttered.
+                    if (hasAppControls) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Row(
                             Modifier.fillMaxWidth().clickable { onOpen() }

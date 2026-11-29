@@ -104,6 +104,7 @@
                 <action android:name="io.github.thelok1s.orchestra.AACP_TEST" />
                 <action android:name="io.github.thelok1s.orchestra.OPO_SEND" />
                 <action android:name="io.github.thelok1s.orchestra.AACP_MF" />
+                <action android:name="io.github.thelok1s.orchestra.SONY_PROBE" />
             </intent-filter>
         </receiver>
 

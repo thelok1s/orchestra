@@ -1,6 +1,6 @@
 {
   "index_schema": 1,
-  "generated": "2026-11-29T00:36:25.686Z",
+  "generated": "2026-11-29T01:43:31.364Z",
   "repo": "orchestra-manifests",
   "manufacturers": [
     {
@@ -711,7 +711,7 @@
           "name": "Sony WH-1000XM6",
           "device_type": "headphones",
           "schema_version": 3,
-          "revision": 1,
+          "revision": 2,
           "name_regex": "(?i)^(?:Sony +)?WH-1000XM6$",
           "match": {
             "name_regex": "(?i)^(?:Sony +)?WH-1000XM6$"
@@ -721,12 +721,12 @@
           ],
           "platforms": [],
           "counts": {
-            "capabilities": 2,
-            "injectable": 1,
-            "verified": 2
+            "capabilities": 20,
+            "injectable": 15,
+            "verified": 17
           },
           "url": "manifests/sony/sony-wh-1000xm6.json",
-          "sha256": "847666329a7dcdad42d07d6da2bfd76658d4297ad148e586f74eec6287099503"
+          "sha256": "ca43a26e8353242b243866e7ee5c829113339044bc37403487267b71648856bf"
         }
       ]
     }
