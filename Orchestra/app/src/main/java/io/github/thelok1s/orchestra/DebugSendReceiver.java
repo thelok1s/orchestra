@@ -20,6 +20,13 @@ public class DebugSendReceiver extends BroadcastReceiver {
     static final String ACTION_AACP = "io.github.thelok1s.orchestra.AACP_TEST";
     static final String ACTION_AACP_MF = "io.github.thelok1s.orchestra.AACP_MF";
     static final String ACTION_OPO = "io.github.thelok1s.orchestra.OPO_SEND";
+    /**
+     * Reads (and optionally sets) manifest functions through the production Sony engine:
+     *   adb shell am broadcast -a io.github.thelok1s.orchestra.SONY_PROBE -p io.github.thelok1s.orchestra \
+     *       --es mac AA:BB:CC:DD:EE:FF [--es fn auto_ambient] [--es value on]
+     * Without fn every function is read; value is an option id, on/off, or a level number.
+     */
+    static final String ACTION_SONY = "io.github.thelok1s.orchestra.SONY_PROBE";
     /** BBK (OnePlus / OPPO / realme) OPO control service; default for {@link #ACTION_OPO}. */
     private static final String OPO_UUID = "0000079a-d102-11e1-9b23-00025b00a5a5";
 
@@ -30,6 +37,7 @@ public class DebugSendReceiver extends BroadcastReceiver {
         if (ACTION_AACP.equals(action)) { handleAacpTest(context, intent); return; }
         if (ACTION_AACP_MF.equals(action)) { handleAacpManifest(context, intent); return; }
         if (ACTION_OPO.equals(action)) { handleOpo(context, intent); return; }
+        if (ACTION_SONY.equals(action)) { handleSony(context, intent); return; }
         if (!ACTION.equals(action)) return;
         final String mac = intent.getStringExtra("mac");
         final String cmd = intent.getStringExtra("cmd");
@@ -58,6 +66,56 @@ public class DebugSendReceiver extends BroadcastReceiver {
                 pr.finish();
             }
         }).start();
+    }
+
+    private void handleSony(Context context, Intent intent) {
+        final String mac = intent.getStringExtra("mac");
+        if (mac == null) { Log.w(DeviceDef.TAG, "SONY_PROBE: need --es mac"); return; }
+        final String address = mac.toUpperCase();
+        final String only = intent.getStringExtra("fn");
+        final String value = intent.getStringExtra("value");
+        final Context app = context.getApplicationContext();
+        final PendingResult pr = goAsync();
+        new Thread(() -> {
+            try {
+                DeviceDef def = DeviceDef.forAddress(address);
+                BluetoothManager bm = (BluetoothManager) app.getSystemService(Context.BLUETOOTH_SERVICE);
+                BluetoothAdapter adapter = bm != null ? bm.getAdapter() : null;
+                if (def == null || adapter == null) {
+                    Log.w(DeviceDef.TAG, "SONY_PROBE: no enabled def or adapter for " + address);
+                    return;
+                }
+                for (DeviceDef.Func f : def.functions) {
+                    if (only != null && !only.equals(f.id)) continue;
+                    ControlEngine engine = ControlEngine.forFunc(f);
+                    if (engine == null) continue;
+                    String result;
+                    if (value != null) {
+                        boolean ok;
+                        if (f.isToggle()) ok = engine.applyToggle(adapter, address, def, f, "on".equals(value));
+                        else if (f.isLevel() || f.isSlider()) ok = engine.applyLevel(adapter, address, def, f, Integer.parseInt(value));
+                        else ok = engine.applyMode(adapter, address, def, f, value);
+                        result = "set " + value + " ok=" + ok + " now=" + read(engine, adapter, address, def, f);
+                    } else {
+                        result = read(engine, adapter, address, def, f);
+                    }
+                    Log.i(DeviceDef.TAG, "SONY_PROBE " + f.id + " (" + f.type + ") " + result);
+                }
+                Log.i(DeviceDef.TAG, "SONY_PROBE done");
+            } catch (RuntimeException e) {
+                Log.w(DeviceDef.TAG, "SONY_PROBE failed", e);
+            } finally {
+                pr.finish();
+            }
+        }).start();
+    }
+
+    private static String read(ControlEngine engine, BluetoothAdapter adapter, String address,
+                               DeviceDef def, DeviceDef.Func f) {
+        if (f.isInfoRow()) return String.valueOf(engine.readInfo(adapter, address, def, f));
+        if (f.isToggle()) return String.valueOf(engine.readToggle(adapter, address, def, f));
+        if (f.isLevel() || f.isSlider()) return String.valueOf(engine.readLevel(adapter, address, def, f));
+        return String.valueOf(engine.readMode(adapter, address, def, f));
     }
 
     private void handleAacpManifest(Context context, Intent intent) {

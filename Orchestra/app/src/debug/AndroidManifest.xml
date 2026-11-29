@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: let `adb shell am broadcast` reach the protocol probes in
+     DebugSendReceiver. DUMP is held by the adb shell and not grantable to ordinary apps,
+     so other apps on the phone still can't fire these. Release builds keep it unexported. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <receiver
+            android:name=".DebugSendReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            tools:replace="android:exported" />
+    </application>
+</manifest>

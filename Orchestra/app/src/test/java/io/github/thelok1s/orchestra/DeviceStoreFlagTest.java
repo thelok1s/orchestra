@@ -75,6 +75,7 @@ public class DeviceStoreFlagTest {
         final SharedPreferences prefs = new FakePrefs();
         FakeContext() { super(null); }
         @Override public SharedPreferences getSharedPreferences(String name, int mode) { return prefs; }
+        @Override public Context createDeviceProtectedStorageContext() { return this; }
     }
 
     private Context prevContext;
