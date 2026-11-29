@@ -1,0 +1,84 @@
+{
+  "schema_version": 3,
+  "revision": 1,
+  "revision_date": "2026-11-29",
+  "id": "sony-wh-1000xm6",
+  "name": "Sony WH-1000XM6",
+  "device_type": "headphones",
+  "manufacturer": "Sony",
+  "match": {
+    "name_regex": "(?i)^(?:Sony +)?WH-1000XM6$"
+  },
+  "channels": {
+    "sony-classic": {
+      "transport": "sony_mdrv2",
+      "uuid": "956c7b26-d49a-4ba8-b03f-b17d393cb6e2",
+      "secure": false,
+      "protocol": {
+        "framing": "sony_mdrv2"
+      }
+    }
+  },
+  "default_channel": "sony-classic",
+  "_capabilities_source": "SunPods WH-1000XM6 hardware session over Classic Bluetooth. The Sony MDR v2 service UUID is shared by other Sony models, so matching uses the Classic model name.",
+  "functions": [
+    {
+      "id": "sound_mode",
+      "type": "multitoggle",
+      "title": "Noise control",
+      "options": [
+        {
+          "id": "anc",
+          "label": "Noise cancellation",
+          "icon": "anc"
+        },
+        {
+          "id": "transparency",
+          "label": "Ambient sound",
+          "icon": "transparency"
+        },
+        {
+          "id": "off",
+          "label": "Off",
+          "icon": "off"
+        }
+      ],
+      "set": {
+        "command": "6819"
+      },
+      "read": {
+        "command": "6619",
+        "response_command": "6719"
+      },
+      "inject": "auto",
+      "ui": {
+        "setting_id": 1001,
+        "surfaces": [
+          "device_details"
+        ]
+      },
+      "_verified": false,
+      "_verified_note": "Noise cancellation, ambient sound and off exercised in SunPods. Pending Orchestra hardware verification."
+    },
+    {
+      "id": "battery",
+      "type": "battery",
+      "title": "Battery",
+      "icon": "battery",
+      "read": {
+        "command": "2200",
+        "response_command": "2300"
+      },
+      "inject": "auto",
+      "ui": {
+        "setting_id": 2040,
+        "surfaces": [
+          "device_details",
+          "app"
+        ]
+      },
+      "_verified": false,
+      "_verified_note": "SunPods received 23 00 3a 00, indicating one battery at 58% and not charging. Pending Orchestra hardware verification."
+    }
+  ]
+}
