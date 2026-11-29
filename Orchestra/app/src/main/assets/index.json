@@ -1,6 +1,6 @@
 {
   "index_schema": 1,
-  "generated": "2026-11-29T00:02:19.987Z",
+  "generated": "2026-11-29T00:36:25.686Z",
   "repo": "orchestra-manifests",
   "manufacturers": [
     {
@@ -723,10 +723,10 @@
           "counts": {
             "capabilities": 2,
             "injectable": 1,
-            "verified": 0
+            "verified": 2
           },
           "url": "manifests/sony/sony-wh-1000xm6.json",
-          "sha256": "e34ae92543ed44618f2d23d4b5fc746511ad8db729d13ad9fd98bb5493a9e6a2"
+          "sha256": "847666329a7dcdad42d07d6da2bfd76658d4297ad148e586f74eec6287099503"
         }
       ]
     }

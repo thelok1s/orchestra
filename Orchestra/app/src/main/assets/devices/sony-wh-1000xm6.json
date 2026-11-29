@@ -57,8 +57,8 @@
           "device_details"
         ]
       },
-      "_verified": false,
-      "_verified_note": "Noise cancellation, ambient sound and off exercised in SunPods. Pending Orchestra hardware verification."
+      "_verified": true,
+      "_verified_note": "Verified on WH-1000XM6 firmware 3.1.5 with Orchestra over Classic Bluetooth. ANC, Ambient sound and Off were applied and read back successfully."
     },
     {
       "id": "battery",
@@ -77,8 +77,8 @@
           "app"
         ]
       },
-      "_verified": false,
-      "_verified_note": "SunPods received 23 00 3a 00, indicating one battery at 58% and not charging. Pending Orchestra hardware verification."
+      "_verified": true,
+      "_verified_note": "Verified on WH-1000XM6 firmware 3.1.5 with Orchestra over Classic Bluetooth. Battery read returned 58% during hardware probe."
     }
   ]
 }
