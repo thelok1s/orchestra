@@ -24,8 +24,8 @@ import java.util.concurrent.TimeUnit;
  * on first use and idle-closed after {@link #IDLE_CLOSE_MS}. Every op runs under the session lock so
  * concurrent callers (the provider's single-thread executor, the volume receiver's ad-hoc thread)
  * can never interleave writes on one socket. A dropped socket is detected and one reconnect retried.
- * The pool is keyed by MAC, so a device is driven by exactly one socket regardless of which engine
- * speaks to it.
+ * Synchronous engines share the pool, keyed by device MAC. Sony MDR owns its session because
+ * it needs a continuous reader for unsolicited frames, and uses this class to open the socket.
  */
 final class SppTransport {
     private static final String TAG = DeviceDef.TAG;
@@ -120,22 +120,37 @@ final class SppTransport {
                                    boolean secure, Session s) throws Exception {
         if (s.socket != null && s.socket.isConnected()) return;
         closeSession(s);
-        BluetoothDevice device = adapter.getRemoteDevice(mac.toUpperCase());
-        UUID uuid = UUID.fromString(uuidStr);
-        BluetoothSocket sock = secure
-                ? device.createRfcommSocketToServiceRecord(uuid)
-                : device.createInsecureRfcommSocketToServiceRecord(uuid);
-        sock.connect();
-        s.socket = sock;
-        s.in = sock.getInputStream();
-        s.out = sock.getOutputStream();
+        s.socket = openSocket(adapter, mac, uuidStr, secure);
+        s.in = s.socket.getInputStream();
+        s.out = s.socket.getOutputStream();
         s.lastUsed = System.currentTimeMillis();
         Log.i(TAG, "[SPP] session opened for " + mac);
         Logbook.add("[SPP] connected " + mac);
     }
 
+    /** Connect a socket for a codec that owns its streams and session lifetime. */
+    static BluetoothSocket openSocket(BluetoothAdapter adapter, String mac, String uuidStr,
+                                      boolean secure) throws Exception {
+        BluetoothDevice device = adapter.getRemoteDevice(mac.toUpperCase(java.util.Locale.ROOT));
+        UUID uuid = UUID.fromString(uuidStr);
+        BluetoothSocket socket = secure
+                ? device.createRfcommSocketToServiceRecord(uuid)
+                : device.createInsecureRfcommSocketToServiceRecord(uuid);
+        try {
+            socket.connect();
+            return socket;
+        } catch (Exception e) {
+            closeSocket(socket);
+            throw e;
+        }
+    }
+
+    static void closeSocket(BluetoothSocket socket) {
+        try { if (socket != null) socket.close(); } catch (Exception ignored) {}
+    }
+
     private static void closeSession(Session s) {
-        try { if (s.socket != null) s.socket.close(); } catch (Exception ignored) {}
+        closeSocket(s.socket);
         s.socket = null;
         s.in = null;
         s.out = null;

@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import io.github.thelok1s.orchestra.AapState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import io.github.thelok1s.orchestra.DeviceDef
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -142,8 +144,10 @@ private fun DeviceControlCard(mac: String, f: DeviceDef.Func, liveTick: Int) {
         f.isInfoRow -> {
             // Read-only rows (battery / ear detection). readInfo is engine-specific; RFCOMM returns
             // null today (no info rows) so those show "—".
-            val summary = remember(mac, f.id, liveTick) {
-                engine?.readInfo(adapter, mac, def, f) ?: "—"
+            val summary by produceState("—", mac, f.id, liveTick) {
+                value = withContext(Dispatchers.IO) {
+                    engine?.readInfo(adapter, mac, def, f) ?: "—"
+                }
             }
             InfoCard(icon = iconFor(f), seed = f.id, title = f.title, value = summary)
         }
