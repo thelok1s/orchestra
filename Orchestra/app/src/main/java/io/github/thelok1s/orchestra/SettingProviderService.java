@@ -130,7 +130,7 @@ public class SettingProviderService extends Service {
     /** Unconditionally drop the engine listener for this device across all transports. Safe to call
      *  even if none was registered (RFCOMM is a no-op); does not depend on the device still resolving. */
     private void unregisterEngineListener(String address) {
-        for (String transport : new String[]{"aacp", "rfcomm", "shokz_v1"}) {
+        for (String transport : new String[]{"aacp", "rfcomm", "shokz_v1", SonyEngine.FRAMING}) {
             ControlEngine engine = ControlEngine.forTransport(transport);
             if (engine != null) engine.unregisterListener(address, "provider");
         }
@@ -164,9 +164,14 @@ public class SettingProviderService extends Service {
         // OPTIMISTIC UI: update cache + push the full list IMMEDIATELY (before the RFCOMM round-trip)
         // so the control re-enables/reflects without the ~1s set+read latency. The confirmed
         // readback below reconciles if the device disagrees.
-        cacheFor(address).put(settingId, chosenIndex);
-        IBinder l = listeners.get(address);
-        if (l != null) pushFromCache(def, address, l);
+        // Sony acknowledges mode writes, and its battery row reads the socket. Keep the
+        // previous selection until confirmation and do all Sony I/O on the worker.
+        final boolean awaitConfirmation = SonyEngine.FRAMING.equals(f.framing);
+        if (!awaitConfirmation) {
+            cacheFor(address).put(settingId, chosenIndex);
+            IBinder l = listeners.get(address);
+            if (l != null) pushFromCache(def, address, l);
+        }
 
         // LOCAL behavior toggles (auto_pause, ca_duck) are NOT AAP commands: persist the enable to
         // DeviceStore and push it to the SystemUI broker's cache. They must never reach
@@ -196,8 +201,13 @@ public class SettingProviderService extends Service {
                 String optId = f.options.get(chosenIndex).id;
                 Log.i(DeviceDef.TAG, "update " + address + " setting " + settingId + " -> " + optId
                         + " (idx " + chosenIndex + ")");
-                engine.applyMode(adapter, address, def, f, optId);
+                boolean applied = engine.applyMode(adapter, address, def, f, optId);
                 String confirmed = engine.readMode(adapter, address, def, f);
+                if (awaitConfirmation && !applied && f.indexOfOption(confirmed) < 0) {
+                    IBinder listener = listeners.get(address);
+                    if (listener != null) pushFromCache(def, address, listener);
+                    return;
+                }
                 idx = confirmed != null ? f.indexOfOption(confirmed) : chosenIndex;
                 if (idx < 0) idx = chosenIndex;
             }
@@ -360,6 +370,13 @@ public class SettingProviderService extends Service {
         BluetoothAdapter a = bm != null ? bm.getAdapter() : null;
         if (a == null) Log.w(DeviceDef.TAG, "no BluetoothAdapter");
         return a;
+    }
+
+    @Override
+    public void onDestroy() {
+        for (String address : listeners.keySet()) unregisterEngineListener(address);
+        listeners.clear();
+        super.onDestroy();
     }
 
     @Override

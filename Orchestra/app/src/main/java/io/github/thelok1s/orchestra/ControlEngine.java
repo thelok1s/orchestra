@@ -3,8 +3,7 @@ package io.github.thelok1s.orchestra;
 import android.bluetooth.BluetoothAdapter;
 
 /**
- * Transport abstraction seam. Today only rfcomm is implemented (delegates to {@link RfcommEngine});
- * the registry lets future ble_gatt / aacp engines be added without changing the provider.
+ * Registry for transport and framing engines used by the settings provider and the app.
  */
 public interface ControlEngine {
     boolean applyMode(BluetoothAdapter a, String mac, DeviceDef def, DeviceDef.Func f, String optId);
@@ -256,6 +255,8 @@ public interface ControlEngine {
         @Override public void unregisterListener(String mac, String key) { /* no-op */ }
     };
 
+    ControlEngine SONY = new SonyEngine();
+
     /** @return the engine for a transport/framing key, or null if this app build can't drive it. */
     static ControlEngine forTransport(String transport) {
         if ("rfcomm".equals(transport)) return RFCOMM;
@@ -264,6 +265,7 @@ public interface ControlEngine {
         if ("samsung_v1".equals(transport)) return SAMSUNG;
         if ("bose_v1".equals(transport)) return BOSE;
         if ("opo_v1".equals(transport)) return OPO;
+        if (SonyEngine.FRAMING.equals(transport)) return SONY;
         return null;
     }
 

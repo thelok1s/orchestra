@@ -1,6 +1,6 @@
 {
   "index_schema": 1,
-  "generated": "2026-09-16T21:09:14.663Z",
+  "generated": "2026-11-29T01:43:31.364Z",
   "repo": "orchestra-manifests",
   "manufacturers": [
     {
@@ -13,6 +13,7 @@
           "device_type": "tws",
           "schema_version": 3,
           "revision": 2,
+          "name_regex": "(?i)soundcore Liberty 3 Pro",
           "match": {
             "name_regex": "(?i)soundcore Liberty 3 Pro",
             "service_uuids_any": [
@@ -39,6 +40,7 @@
           "device_type": "tws",
           "schema_version": 3,
           "revision": 2,
+          "name_regex": "(?i)soundcore Liberty 4 Pro",
           "match": {
             "name_regex": "(?i)soundcore Liberty 4 Pro",
             "service_uuids_any": [
@@ -65,6 +67,7 @@
           "device_type": "headphones",
           "schema_version": 3,
           "revision": 1,
+          "name_regex": "(?i)soundcore (Life )?Q30",
           "match": {
             "name_regex": "(?i)soundcore (Life )?Q30",
             "service_uuids_any": [
@@ -91,6 +94,7 @@
           "device_type": "headphones",
           "schema_version": 3,
           "revision": 1,
+          "name_regex": "(?i)soundcore (Life )?Q35",
           "match": {
             "name_regex": "(?i)soundcore (Life )?Q35",
             "service_uuids_any": [
@@ -117,6 +121,7 @@
           "device_type": "tws",
           "schema_version": 3,
           "revision": 2,
+          "name_regex": "(?i)soundcore Space A40",
           "match": {
             "name_regex": "(?i)soundcore Space A40",
             "service_uuids_any": [
@@ -143,6 +148,7 @@
           "device_type": "headphones",
           "schema_version": 3,
           "revision": 3,
+          "name_regex": "(?i)soundcore Space One Pro",
           "match": {
             "name_regex": "(?i)soundcore Space One Pro",
             "service_uuids_any": [
@@ -170,6 +176,7 @@
           "device_type": "headphones",
           "schema_version": 3,
           "revision": 1,
+          "name_regex": "(?i)soundcore Space Q45",
           "match": {
             "name_regex": "(?i)soundcore Space Q45",
             "service_uuids_any": [
@@ -202,6 +209,7 @@
           "device_type": "tws",
           "schema_version": 4,
           "revision": 2,
+          "name_regex": "(?i)AirPods 3",
           "match": {
             "name_regex": "(?i)AirPods 3",
             "service_uuids_any": [
@@ -226,6 +234,7 @@
           "device_type": "tws",
           "schema_version": 4,
           "revision": 2,
+          "name_regex": "(?i)AirPods 4 with Active Noise Cancellation",
           "match": {
             "name_regex": "(?i)AirPods 4 with Active Noise Cancellation",
             "service_uuids_any": [
@@ -250,6 +259,7 @@
           "device_type": "tws",
           "schema_version": 4,
           "revision": 2,
+          "name_regex": "(?i)AirPods 4(?! with Active Noise Cancellation)",
           "match": {
             "name_regex": "(?i)AirPods 4(?! with Active Noise Cancellation)",
             "service_uuids_any": [
@@ -274,6 +284,7 @@
           "device_type": "headphones",
           "schema_version": 4,
           "revision": 1,
+          "name_regex": "(?i)AirPods Max",
           "match": {
             "name_regex": "(?i)AirPods Max",
             "service_uuids_any": [
@@ -298,6 +309,7 @@
           "device_type": "tws",
           "schema_version": 4,
           "revision": 10,
+          "name_regex": "(?i)airpods pro",
           "match": {
             "name_regex": "(?i)airpods pro",
             "service_uuids_any": [
@@ -314,7 +326,7 @@
             "verified": 8
           },
           "url": "manifests/apple/airpods-pro-2.json",
-          "sha256": "68adeb5fe2d7204e87d151835f648de29169bc72b6ce11bcf12d38fc58eb659a"
+          "sha256": "c1e219211d25957839d7ea5dd91fdec8b2fa2e65dd1425e2e782a993a1f292b4"
         },
         {
           "id": "airpods-pro",
@@ -322,6 +334,7 @@
           "device_type": "tws",
           "schema_version": 4,
           "revision": 2,
+          "name_regex": "(?i)AirPods Pro(?! 2)",
           "match": {
             "name_regex": "(?i)AirPods Pro(?! 2)",
             "service_uuids_any": [
@@ -346,6 +359,7 @@
           "device_type": "tws",
           "schema_version": 4,
           "revision": 2,
+          "name_regex": "(?i)AirPods(?! (Pro|Max|3|4))",
           "match": {
             "name_regex": "(?i)AirPods(?! (Pro|Max|3|4))",
             "service_uuids_any": [
@@ -376,6 +390,7 @@
           "device_type": "tws",
           "schema_version": 3,
           "revision": 1,
+          "name_regex": "(?i)realme\\s*Buds\\s*Air8\\s*Pro",
           "match": {
             "name_regex": "(?i)realme\\s*Buds\\s*Air8\\s*Pro",
             "service_uuids_any": [
@@ -407,6 +422,7 @@
           "device_type": "headphones",
           "schema_version": 3,
           "revision": 1,
+          "name_regex": "(?i)Bose NC700",
           "match": {
             "name_regex": "(?i)Bose NC700",
             "service_uuids_any": [
@@ -433,6 +449,7 @@
           "device_type": "headphones",
           "schema_version": 3,
           "revision": 1,
+          "name_regex": "(?i)Bose QC35",
           "match": {
             "name_regex": "(?i)Bose QC35",
             "service_uuids_any": [
@@ -459,6 +476,7 @@
           "device_type": "headphones",
           "schema_version": 3,
           "revision": 1,
+          "name_regex": "(?i)Bose QC45",
           "match": {
             "name_regex": "(?i)Bose QC45",
             "service_uuids_any": [
@@ -491,6 +509,7 @@
           "device_type": "tws",
           "schema_version": 3,
           "revision": 2,
+          "name_regex": "(?i)Galaxy Buds Live",
           "match": {
             "name_regex": "(?i)Galaxy Buds Live",
             "service_uuids_any": [
@@ -517,6 +536,7 @@
           "device_type": "tws",
           "schema_version": 3,
           "revision": 2,
+          "name_regex": "(?i)Galaxy Buds\\+",
           "match": {
             "name_regex": "(?i)Galaxy Buds\\+",
             "service_uuids_any": [
@@ -543,6 +563,7 @@
           "device_type": "tws",
           "schema_version": 3,
           "revision": 2,
+          "name_regex": "(?i)Galaxy Buds Pro",
           "match": {
             "name_regex": "(?i)Galaxy Buds Pro",
             "service_uuids_any": [
@@ -569,6 +590,7 @@
           "device_type": "tws",
           "schema_version": 3,
           "revision": 2,
+          "name_regex": "(?i)Galaxy Buds(?! (Live|Pro|\\+|2|3))",
           "match": {
             "name_regex": "(?i)Galaxy Buds(?! (Live|Pro|\\+|2|3))",
             "service_uuids_any": [
@@ -595,6 +617,7 @@
           "device_type": "tws",
           "schema_version": 3,
           "revision": 2,
+          "name_regex": "(?i)Galaxy Buds2 Pro",
           "match": {
             "name_regex": "(?i)Galaxy Buds2 Pro",
             "service_uuids_any": [
@@ -621,6 +644,7 @@
           "device_type": "tws",
           "schema_version": 3,
           "revision": 2,
+          "name_regex": "(?i)Galaxy Buds2(?! Pro)",
           "match": {
             "name_regex": "(?i)Galaxy Buds2(?! Pro)",
             "service_uuids_any": [
@@ -653,6 +677,7 @@
           "device_type": "neckband",
           "schema_version": 3,
           "revision": 3,
+          "name_regex": "(?i)(OpenSwim Pro|Shokz.OpenSwim.Pro)",
           "match": {
             "name_regex": "(?i)(OpenSwim Pro|Shokz.OpenSwim.Pro)",
             "service_uuids_any": [
@@ -674,6 +699,34 @@
           },
           "url": "manifests/shokz/shokz-openswim-pro.json",
           "sha256": "58a3287edb03d59ba404e9ef02594c2366921fa66503864e74d2c7c761a395bd"
+        }
+      ]
+    },
+    {
+      "slug": "sony",
+      "name": "Sony",
+      "devices": [
+        {
+          "id": "sony-wh-1000xm6",
+          "name": "Sony WH-1000XM6",
+          "device_type": "headphones",
+          "schema_version": 3,
+          "revision": 2,
+          "name_regex": "(?i)^(?:Sony +)?WH-1000XM6$",
+          "match": {
+            "name_regex": "(?i)^(?:Sony +)?WH-1000XM6$"
+          },
+          "transports": [
+            "sony_mdrv2"
+          ],
+          "platforms": [],
+          "counts": {
+            "capabilities": 20,
+            "injectable": 15,
+            "verified": 17
+          },
+          "url": "manifests/sony/sony-wh-1000xm6.json",
+          "sha256": "ca43a26e8353242b243866e7ee5c829113339044bc37403487267b71648856bf"
         }
       ]
     }

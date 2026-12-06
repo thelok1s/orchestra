@@ -172,6 +172,12 @@ public final class DeviceDef {
         return out;
     }
 
+    /** True if any function declares the in-app surface, so the device has a controls screen. */
+    public boolean hasAppSurface() {
+        for (Func f : functions) if (f.surfaces.contains("app")) return true;
+        return false;
+    }
+
     /** True if an earlier-declared, enabled capability conflicts with {@code f} (so f yields). */
     boolean conflictSuppressed(String address, Func f) {
         for (Func other : functions) {
@@ -248,8 +254,9 @@ public final class DeviceDef {
             this.settingId = settingId;
         }
 
-        boolean isMultitoggle() { return "multitoggle".equals(type); }
-        boolean isToggle() { return "toggle".equals(type); }
+        public boolean isMultitoggle() { return "multitoggle".equals(type); }
+        public boolean isToggle() { return "toggle".equals(type); }
+        public boolean isList() { return "list".equals(type); }
         boolean isInfo() { return "info".equals(type); }
         boolean isBattery() { return "battery".equals(type); }
         public boolean isInfoRow() { return isInfo() || isBattery(); } // read-only display rows
@@ -260,6 +267,8 @@ public final class DeviceDef {
         // ---- public accessors (package-private fields are invisible to the Kotlin `ui` subpackage) ----
         public String getId() { return id; }
         public String getTitle() { return title; }
+        public String getSummary() { return summary; }
+        public java.util.List<Opt> getOptions() { return java.util.Collections.unmodifiableList(options); }
         public int getFeatureByte() { return featureByte; }
         public int getMin() { return min; }
         public int getMax() { return max; }
@@ -273,13 +282,15 @@ public final class DeviceDef {
         }
     }
 
-    static final class Opt {
+    public static final class Opt {
         final String id;
         final String label;
         final String icon;
         Opt(String id, String label, String icon) {
             this.id = id; this.label = label; this.icon = icon;
         }
+        public String getId() { return id; }
+        public String getLabel() { return label; }
     }
 
     /** One readback-match rule: this option iff every (byteIndex -> hex) holds in the response. */
